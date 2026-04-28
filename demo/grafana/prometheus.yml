@@ -10,7 +10,7 @@ scrape_configs:
     relabel_configs:
       - source_labels: [__address__]
         target_label: instance
-        replacement: 'mistral-primary'
+        replacement: 'qwen-primary'
 
   - job_name: 'vllm-replica'
     static_configs:
@@ -19,13 +19,58 @@ scrape_configs:
     relabel_configs:
       - source_labels: [__address__]
         target_label: instance
-        replacement: 'mistral-replica'
+        replacement: 'qwen-replica'
 
-  - job_name: 'vllm-llama'
+  - job_name: 'vllm-replica2'
     static_configs:
       - targets: ['host.docker.internal:8002']
     metrics_path: /metrics
     relabel_configs:
       - source_labels: [__address__]
         target_label: instance
-        replacement: 'llama-primary'
+        replacement: 'qwen-replica2'
+
+  - job_name: 'vllm-replica3'
+    static_configs:
+      - targets: ['host.docker.internal:8003']
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'qwen-replica3'
+
+  - job_name: 'vllm-replica4'
+    static_configs:
+      - targets: ['host.docker.internal:8004']
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'qwen-replica4'
+
+  - job_name: 'vllm-replica5'
+    static_configs:
+      - targets: ['host.docker.internal:8005']
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'qwen-replica5'
+
+  - job_name: 'vllm-replica6'
+    static_configs:
+      - targets: ['host.docker.internal:8006']
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'qwen-replica6'
+
+  - job_name: 'vllm-replica7'
+    static_configs:
+      - targets: ['host.docker.internal:8007']
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'qwen-replica7'

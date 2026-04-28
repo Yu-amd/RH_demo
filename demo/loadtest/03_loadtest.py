@@ -5,7 +5,9 @@
 #           -u 50 -r 5 --run-time 3m --host http://localhost:8000
 # Or with web UI:  locust -f 03_loadtest.py --host http://localhost:8000
 # =============================================================================
+import os
 import random
+from urllib.parse import urlparse
 from locust import HttpUser, task, between
 
 PROMPTS = [
@@ -21,16 +23,37 @@ PROMPTS = [
     "Explain how horizontal pod autoscaling works with GPU workloads.",
 ]
 
-MODEL = "Mistral-7B-Instruct-v0.3"
+MODEL = os.environ.get("LOCUST_MODEL", "Qwen2-72B-Instruct-FP8")
 
 class InferenceUser(HttpUser):
     wait_time = between(0.5, 2.0)
+    _path_prefix = ""
+    _chat_path = "v1/chat/completions"
+
+    def on_start(self):
+        # If `--host` includes a path prefix (e.g. http://localhost:9000/v1/mistral),
+        # strip it from the HTTP client base URL and apply it to request paths.
+        parsed = urlparse(self.host)
+        self._path_prefix = (parsed.path or "").rstrip("/")
+        if self._path_prefix:
+            root = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else self.host
+            self.client.base_url = root.rstrip("/") + "/"
+
+            # nginx model routes in this demo expose OpenAI-style paths as:
+            #   /v1/mistral/chat/completions
+            #   /v1/llama/chat/completions
+            if self._path_prefix.startswith(("/v1/mistral", "/v1/llama")):
+                self._chat_path = f"{self._path_prefix.lstrip('/')}/chat/completions"
+            else:
+                self._chat_path = f"{self._path_prefix.lstrip('/')}/v1/chat/completions"
+        else:
+            self._chat_path = "v1/chat/completions"
 
     @task(8)
     def chat_short(self):
         """Short completion — simulates typical API user, high frequency."""
         self.client.post(
-            "/v1/chat/completions",
+            self._chat_path,
             json={
                 "model": MODEL,
                 "messages": [{"role": "user", "content": random.choice(PROMPTS)}],
@@ -44,7 +67,7 @@ class InferenceUser(HttpUser):
     def chat_long(self):
         """Longer completion — simulates batch/analytics workload."""
         self.client.post(
-            "/v1/chat/completions",
+            self._chat_path,
             json={
                 "model": MODEL,
                 "messages": [
